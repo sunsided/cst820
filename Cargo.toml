@@ -4,7 +4,7 @@ members = ["cst820-registers", "cst820", "cst820-sim"]
 exclude = ["sim/wokwi-chip", "examples"]
 
 [workspace.package]
-version = "0.2.3"
+version = "0.2.4"
 authors = ["Markus Mayer <widemeadows@gmail.com>"]
 license = "EUPL-1.2 OR MIT OR Apache-2.0"
 repository = "https://github.com/sunsided/cst820"
@@ -20,7 +20,7 @@ embassy-futures = "0.1.2"
 fake-bus = "0.1.0"
 proptest = "1.11.0"
 hardware-registers = { version = "0.5.0", default-features = false, features = ["i2c"] }
-cst820-registers = { version = "0.2.3", path = "cst820-registers" }
+cst820-registers = { version = "0.2.4", path = "cst820-registers" }
 cst820-sim = { path = "cst820-sim" }
 
 [workspace.lints.rust]
