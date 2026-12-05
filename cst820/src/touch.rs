@@ -28,6 +28,7 @@ impl Touch {
     pub(crate) const LEN: usize = 6;
 
     /// Decodes the registers `GestureID` (01h) through `YposL` (06h).
+    #[must_use]
     pub fn from_bytes(bytes: &[u8; Self::LEN]) -> Self {
         let gesture = GestureId::from(bytes[0]);
         let fingers = FingerNum::from(bytes[1]);
@@ -48,6 +49,7 @@ impl Touch {
     ///
     /// Requires a plausible finger count and a down or contact event, so that invalid
     /// data (e.g. all registers reading `0xFF`) and lift events do not count as touches.
+    #[must_use]
     pub fn pressed(&self) -> bool {
         matches!(self.fingers, 1..=2)
             && matches!(self.event, TouchEvent::Down | TouchEvent::Contact)

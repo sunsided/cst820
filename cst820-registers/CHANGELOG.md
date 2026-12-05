@@ -5,6 +5,16 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- [**breaking**] Updated `hardware-registers` to 0.5. Every register now implements
+  `hardware_registers::Register` (`REGISTER_ADDRESS`, `Backing`) separately from
+  `I2CRegister`, which keeps only `DEFAULT_DEVICE_ADDRESS`. Code that names
+  `REGISTER_ADDRESS` or `Backing` through the register types needs
+  `hardware_registers::Register` in scope.
+- `RegisterAddress::addr`, `Gesture::into_bits`, `TouchEvent::into_bits` and the `from_bits`
+  and `deep_sleep` constructors are `#[must_use]`.
+
 ## [0.2.3] - 2026-11-15
 
 [0.2.3]: https://github.com/sunsided/cst820/releases/tag/v0.2.3
