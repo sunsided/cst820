@@ -7,7 +7,10 @@ use crate::types::{Gesture, TouchEvent};
 use bitfield_struct::bitfield;
 
 /// Register addresses.
-#[allow(non_camel_case_types)]
+#[expect(
+    non_camel_case_types,
+    reason = "the variants carry the register names of the datasheet"
+)]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[repr(u8)]
@@ -82,6 +85,11 @@ pub enum RegisterAddress {
 
 impl RegisterAddress {
     /// Returns the address of a register.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        reason = "the enum is repr(u8) with explicit discriminants, so the cast is lossless"
+    )]
     pub const fn addr(&self) -> u8 {
         *self as u8
     }
@@ -93,27 +101,7 @@ impl From<RegisterAddress> for u8 {
     }
 }
 
-/// Declares a register whose eight bits form a single value.
-macro_rules! value_register {
-    ($(#[$meta:meta])* $type:ident, $addr:ident, $access:ident, $writable:ident) => {
-        value_register!($(#[$meta])* $type, $addr, $access, $writable, 0);
-    };
-
-    ($(#[$meta:meta])* $type:ident, $addr:ident, $access:ident, $writable:ident, $default:expr) => {
-        $(#[$meta])*
-        #[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
-        #[derive(PartialEq, Eq)]
-        pub struct $type {
-            /// The register value.
-            #[bits(8, access = $access, default = $default)]
-            pub value: u8,
-        }
-
-        $writable!($type, RegisterAddress::$addr);
-    };
-}
-
-/// [`GESTURE_ID`](RegisterAddress::GESTURE_ID) (01h)
+/// [`GESTURE_ID`](RegisterAddress::GESTURE_ID) (`01h`)
 #[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
 #[derive(PartialEq, Eq)]
 pub struct GestureId {
@@ -124,14 +112,20 @@ pub struct GestureId {
 
 readable_register!(GestureId, RegisterAddress::GESTURE_ID);
 
-value_register!(
-    /// [`FINGER_NUM`](RegisterAddress::FINGER_NUM) (02h)
-    ///
-    /// The number of fingers: `0` for no finger, `1` for one finger.
-    FingerNum, FINGER_NUM, RO, readable_register
-);
+/// [`FINGER_NUM`](RegisterAddress::FINGER_NUM) (`02h`)
+///
+/// The number of fingers: `0` for no finger, `1` for one finger.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct FingerNum {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-/// [`XPOS_H`](RegisterAddress::XPOS_H) (03h)
+readable_register!(FingerNum, RegisterAddress::FINGER_NUM);
+
+/// [`XPOS_H`](RegisterAddress::XPOS_H) (`03h`)
 #[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
 #[derive(PartialEq, Eq)]
 pub struct XposH {
@@ -151,14 +145,20 @@ pub struct XposH {
 
 readable_register!(XposH, RegisterAddress::XPOS_H);
 
-value_register!(
-    /// [`XPOS_L`](RegisterAddress::XPOS_L) (04h)
-    ///
-    /// The low 8 bits of the X coordinate.
-    XposL, XPOS_L, RO, readable_register
-);
+/// [`XPOS_L`](RegisterAddress::XPOS_L) (`04h`)
+///
+/// The low 8 bits of the X coordinate.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct XposL {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-/// [`YPOS_H`](RegisterAddress::YPOS_H) (05h)
+readable_register!(XposL, RegisterAddress::XPOS_L);
+
+/// [`YPOS_H`](RegisterAddress::YPOS_H) (`05h`)
 #[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
 #[derive(PartialEq, Eq)]
 pub struct YposH {
@@ -173,90 +173,145 @@ pub struct YposH {
 
 readable_register!(YposH, RegisterAddress::YPOS_H);
 
-value_register!(
-    /// [`YPOS_L`](RegisterAddress::YPOS_L) (06h)
-    ///
-    /// The low 8 bits of the Y coordinate.
-    YposL, YPOS_L, RO, readable_register
-);
+/// [`YPOS_L`](RegisterAddress::YPOS_L) (`06h`)
+///
+/// The low 8 bits of the Y coordinate.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct YposL {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`CHIP_ID`](RegisterAddress::CHIP_ID) (A7h)
-    ///
-    /// The chip ID. See [`CST820_CHIP_ID`](crate::CST820_CHIP_ID).
-    ChipId, CHIP_ID, RO, readable_register
-);
+readable_register!(YposL, RegisterAddress::YPOS_L);
 
-value_register!(
-    /// [`PROJ_ID`](RegisterAddress::PROJ_ID) (A8h)
-    ///
-    /// The project ID.
-    ProjId, PROJ_ID, RO, readable_register
-);
+/// [`CHIP_ID`](RegisterAddress::CHIP_ID) (`A7h`)
+///
+/// The chip ID. See [`CST820_CHIP_ID`](crate::CST820_CHIP_ID).
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct ChipId {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`FW_VERSION`](RegisterAddress::FW_VERSION) (A9h)
-    ///
-    /// The firmware version.
-    FwVersion, FW_VERSION, RO, readable_register
-);
+readable_register!(ChipId, RegisterAddress::CHIP_ID);
 
-value_register!(
-    /// [`BPC0_H`](RegisterAddress::BPC0_H) (B0h)
-    ///
-    /// The high 8 bits of the BPC0 value.
-    Bpc0H, BPC0_H, RO, readable_register
-);
+/// [`PROJ_ID`](RegisterAddress::PROJ_ID) (`A8h`)
+///
+/// The project ID.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct ProjId {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`BPC0_L`](RegisterAddress::BPC0_L) (B1h)
-    ///
-    /// The low 8 bits of the BPC0 value.
-    Bpc0L, BPC0_L, RO, readable_register
-);
+readable_register!(ProjId, RegisterAddress::PROJ_ID);
 
-value_register!(
-    /// [`BPC1_H`](RegisterAddress::BPC1_H) (B2h)
-    ///
-    /// The high 8 bits of the BPC1 value.
-    Bpc1H, BPC1_H, RO, readable_register
-);
+/// [`FW_VERSION`](RegisterAddress::FW_VERSION) (`A9h`)
+///
+/// The firmware version.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct FwVersion {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`BPC1_L`](RegisterAddress::BPC1_L) (B3h)
-    ///
-    /// The low 8 bits of the BPC1 value.
-    Bpc1L, BPC1_L, RO, readable_register
-);
+readable_register!(FwVersion, RegisterAddress::FW_VERSION);
 
-value_register!(
-    /// [`SLEEP_MODE`](RegisterAddress::SLEEP_MODE) (E5h)
-    ///
-    /// Writing [`SleepMode::DEEP_SLEEP`] puts the chip into deep sleep; only a reset
-    /// via the `RST` pin wakes it up again.
-    ///
-    /// Not part of the CST816S register declaration; follows vendor drivers.
-    ///
-    /// The register is a write-only command:
-    ///
-    /// ```compile_fail
-    /// fn read<R: cst820_registers::ReadableRegister>() {}
-    /// read::<cst820_registers::SleepMode>();
-    /// ```
-    SleepMode, SLEEP_MODE, RW, write_only_register
-);
+/// [`BPC0_H`](RegisterAddress::BPC0_H) (`B0h`)
+///
+/// The high 8 bits of the BPC0 value.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct Bpc0H {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
+
+readable_register!(Bpc0H, RegisterAddress::BPC0_H);
+
+/// [`BPC0_L`](RegisterAddress::BPC0_L) (`B1h`)
+///
+/// The low 8 bits of the BPC0 value.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct Bpc0L {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
+
+readable_register!(Bpc0L, RegisterAddress::BPC0_L);
+
+/// [`BPC1_H`](RegisterAddress::BPC1_H) (`B2h`)
+///
+/// The high 8 bits of the BPC1 value.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct Bpc1H {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
+
+readable_register!(Bpc1H, RegisterAddress::BPC1_H);
+
+/// [`BPC1_L`](RegisterAddress::BPC1_L) (`B3h`)
+///
+/// The low 8 bits of the BPC1 value.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct Bpc1L {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
+
+readable_register!(Bpc1L, RegisterAddress::BPC1_L);
+
+/// [`SLEEP_MODE`](RegisterAddress::SLEEP_MODE) (`E5h`)
+///
+/// Writing [`SleepMode::DEEP_SLEEP`] puts the chip into deep sleep; only a reset
+/// via the `RST` pin wakes it up again.
+///
+/// Not part of the CST816S register declaration; follows vendor drivers.
+///
+/// The register is a write-only command:
+///
+/// ```compile_fail
+/// fn read<R: cst820_registers::ReadableRegister>() {}
+/// read::<cst820_registers::SleepMode>();
+/// ```
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct SleepMode {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+write_only_register!(SleepMode, RegisterAddress::SLEEP_MODE);
 
 impl SleepMode {
     /// The value that enters deep sleep.
     pub const DEEP_SLEEP: u8 = 0x03;
 
     /// Creates a register value that enters deep sleep.
+    #[must_use]
     pub const fn deep_sleep() -> Self {
         Self::new().with_value(Self::DEEP_SLEEP)
     }
 }
 
-/// [`MOTION_MASK`](RegisterAddress::MOTION_MASK) (ECh)
+/// [`MOTION_MASK`](RegisterAddress::MOTION_MASK) (`ECh`)
 #[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
 #[derive(PartialEq, Eq)]
 pub struct MotionMask {
@@ -278,104 +333,182 @@ pub struct MotionMask {
 
 writable_register!(MotionMask, RegisterAddress::MOTION_MASK);
 
-value_register!(
-    /// [`IRQ_PULSE_WIDTH`](RegisterAddress::IRQ_PULSE_WIDTH) (EDh)
-    ///
-    /// Interrupt low-pulse output width. Unit: 0.1 ms, range: 1 to 200, default: 10.
-    IrqPulseWidth, IRQ_PULSE_WIDTH, RW, writable_register, 10
-);
+/// [`IRQ_PULSE_WIDTH`](RegisterAddress::IRQ_PULSE_WIDTH) (`EDh`)
+///
+/// Interrupt low-pulse output width. Unit: 0.1 ms, range: 1 to 200, default: 10.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct IrqPulseWidth {
+    /// The register value.
+    #[bits(8, access = RW, default = 10)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`NOR_SCAN_PER`](RegisterAddress::NOR_SCAN_PER) (EEh)
-    ///
-    /// Normal quick-scanning period. Affects [`LpAutoWakeTime`] and [`AutoSleepTime`].
-    /// Unit: 10 ms, range: 1 to 30, default: 1.
-    NorScanPer, NOR_SCAN_PER, RW, writable_register, 1
-);
+writable_register!(IrqPulseWidth, RegisterAddress::IRQ_PULSE_WIDTH);
 
-value_register!(
-    /// [`MOTION_SL_ANGLE`](RegisterAddress::MOTION_SL_ANGLE) (EFh)
-    ///
-    /// Gesture detection sliding area angle control: `tan(c) * 10`, where `c` is the
-    /// angle with respect to the positive x-axis.
-    MotionSlAngle, MOTION_SL_ANGLE, RW, writable_register
-);
+/// [`NOR_SCAN_PER`](RegisterAddress::NOR_SCAN_PER) (`EEh`)
+///
+/// Normal quick-scanning period. Affects [`LpAutoWakeTime`] and [`AutoSleepTime`].
+/// Unit: 10 ms, range: 1 to 30, default: 1.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct NorScanPer {
+    /// The register value.
+    #[bits(8, access = RW, default = 1)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`LP_SCAN_RAW1_H`](RegisterAddress::LP_SCAN_RAW1_H) (F0h)
-    ///
-    /// The high 8 bits of the low-power scanning channel 1 reference value.
-    LpScanRaw1H, LP_SCAN_RAW1_H, RO, readable_register
-);
+writable_register!(NorScanPer, RegisterAddress::NOR_SCAN_PER);
 
-value_register!(
-    /// [`LP_SCAN_RAW1_L`](RegisterAddress::LP_SCAN_RAW1_L) (F1h)
-    ///
-    /// The low 8 bits of the low-power scanning channel 1 reference value.
-    LpScanRaw1L, LP_SCAN_RAW1_L, RO, readable_register
-);
+/// [`MOTION_SL_ANGLE`](RegisterAddress::MOTION_SL_ANGLE) (`EFh`)
+///
+/// Gesture detection sliding area angle control: `tan(c) * 10`, where `c` is the
+/// angle with respect to the positive x-axis.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct MotionSlAngle {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`LP_SCAN_RAW2_H`](RegisterAddress::LP_SCAN_RAW2_H) (F2h)
-    ///
-    /// The high 8 bits of the low-power scanning channel 2 reference value.
-    LpScanRaw2H, LP_SCAN_RAW2_H, RO, readable_register
-);
+writable_register!(MotionSlAngle, RegisterAddress::MOTION_SL_ANGLE);
 
-value_register!(
-    /// [`LP_SCAN_RAW2_L`](RegisterAddress::LP_SCAN_RAW2_L) (F3h)
-    ///
-    /// The low 8 bits of the low-power scanning channel 2 reference value.
-    LpScanRaw2L, LP_SCAN_RAW2_L, RO, readable_register
-);
+/// [`LP_SCAN_RAW1_H`](RegisterAddress::LP_SCAN_RAW1_H) (`F0h`)
+///
+/// The high 8 bits of the low-power scanning channel 1 reference value.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LpScanRaw1H {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`LP_AUTO_WAKE_TIME`](RegisterAddress::LP_AUTO_WAKE_TIME) (F4h)
-    ///
-    /// Automatic recalibration period during low-power mode.
-    /// Unit: 1 minute, range: 1 to 5, default: 5.
-    LpAutoWakeTime, LP_AUTO_WAKE_TIME, RW, writable_register, 5
-);
+readable_register!(LpScanRaw1H, RegisterAddress::LP_SCAN_RAW1_H);
 
-value_register!(
-    /// [`LP_SCAN_TH`](RegisterAddress::LP_SCAN_TH) (F5h)
-    ///
-    /// Low-power scanning wake-up threshold; smaller is more sensitive.
-    /// Range: 1 to 255, default: 48.
-    LpScanTh, LP_SCAN_TH, RW, writable_register, 48
-);
+/// [`LP_SCAN_RAW1_L`](RegisterAddress::LP_SCAN_RAW1_L) (`F1h`)
+///
+/// The low 8 bits of the low-power scanning channel 1 reference value.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LpScanRaw1L {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`LP_SCAN_WIN`](RegisterAddress::LP_SCAN_WIN) (F6h)
-    ///
-    /// Low-power scanning measurement range; greater is more sensitive and draws more power.
-    /// Range: 0 to 3, default: 3.
-    LpScanWin, LP_SCAN_WIN, RW, writable_register, 3
-);
+readable_register!(LpScanRaw1L, RegisterAddress::LP_SCAN_RAW1_L);
 
-value_register!(
-    /// [`LP_SCAN_FREQ`](RegisterAddress::LP_SCAN_FREQ) (F7h)
-    ///
-    /// Low-power scanning frequency; smaller is more sensitive. Range: 1 to 255, default: 7.
-    LpScanFreq, LP_SCAN_FREQ, RW, writable_register, 7
-);
+/// [`LP_SCAN_RAW2_H`](RegisterAddress::LP_SCAN_RAW2_H) (`F2h`)
+///
+/// The high 8 bits of the low-power scanning channel 2 reference value.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LpScanRaw2H {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`LP_SCAN_IDAC`](RegisterAddress::LP_SCAN_IDAC) (F8h)
-    ///
-    /// Low-power scanning current; smaller is more sensitive. Range: 1 to 255.
-    LpScanIdac, LP_SCAN_IDAC, RW, writable_register
-);
+readable_register!(LpScanRaw2H, RegisterAddress::LP_SCAN_RAW2_H);
 
-value_register!(
-    /// [`AUTO_SLEEP_TIME`](RegisterAddress::AUTO_SLEEP_TIME) (F9h)
-    ///
-    /// Enter low-power (standby) mode after this many seconds without touch.
-    /// Unit: 1 s, default: 2.
-    AutoSleepTime, AUTO_SLEEP_TIME, RW, writable_register, 2
-);
+/// [`LP_SCAN_RAW2_L`](RegisterAddress::LP_SCAN_RAW2_L) (`F3h`)
+///
+/// The low 8 bits of the low-power scanning channel 2 reference value.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LpScanRaw2L {
+    /// The register value.
+    #[bits(8, access = RO, default = 0)]
+    pub value: u8,
+}
 
-/// [`IRQ_CTL`](RegisterAddress::IRQ_CTL) (FAh)
+readable_register!(LpScanRaw2L, RegisterAddress::LP_SCAN_RAW2_L);
+
+/// [`LP_AUTO_WAKE_TIME`](RegisterAddress::LP_AUTO_WAKE_TIME) (`F4h`)
+///
+/// Automatic recalibration period during low-power mode.
+/// Unit: 1 minute, range: 1 to 5, default: 5.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LpAutoWakeTime {
+    /// The register value.
+    #[bits(8, access = RW, default = 5)]
+    pub value: u8,
+}
+
+writable_register!(LpAutoWakeTime, RegisterAddress::LP_AUTO_WAKE_TIME);
+
+/// [`LP_SCAN_TH`](RegisterAddress::LP_SCAN_TH) (`F5h`)
+///
+/// Low-power scanning wake-up threshold; smaller is more sensitive.
+/// Range: 1 to 255, default: 48.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LpScanTh {
+    /// The register value.
+    #[bits(8, access = RW, default = 48)]
+    pub value: u8,
+}
+
+writable_register!(LpScanTh, RegisterAddress::LP_SCAN_TH);
+
+/// [`LP_SCAN_WIN`](RegisterAddress::LP_SCAN_WIN) (`F6h`)
+///
+/// Low-power scanning measurement range; greater is more sensitive and draws more power.
+/// Range: 0 to 3, default: 3.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LpScanWin {
+    /// The register value.
+    #[bits(8, access = RW, default = 3)]
+    pub value: u8,
+}
+
+writable_register!(LpScanWin, RegisterAddress::LP_SCAN_WIN);
+
+/// [`LP_SCAN_FREQ`](RegisterAddress::LP_SCAN_FREQ) (`F7h`)
+///
+/// Low-power scanning frequency; smaller is more sensitive. Range: 1 to 255, default: 7.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LpScanFreq {
+    /// The register value.
+    #[bits(8, access = RW, default = 7)]
+    pub value: u8,
+}
+
+writable_register!(LpScanFreq, RegisterAddress::LP_SCAN_FREQ);
+
+/// [`LP_SCAN_IDAC`](RegisterAddress::LP_SCAN_IDAC) (`F8h`)
+///
+/// Low-power scanning current; smaller is more sensitive. Range: 1 to 255.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LpScanIdac {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(LpScanIdac, RegisterAddress::LP_SCAN_IDAC);
+
+/// [`AUTO_SLEEP_TIME`](RegisterAddress::AUTO_SLEEP_TIME) (`F9h`)
+///
+/// Enter low-power (standby) mode after this many seconds without touch.
+/// Unit: 1 s, default: 2.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct AutoSleepTime {
+    /// The register value.
+    #[bits(8, access = RW, default = 2)]
+    pub value: u8,
+}
+
+writable_register!(AutoSleepTime, RegisterAddress::AUTO_SLEEP_TIME);
+
+/// [`IRQ_CTL`](RegisterAddress::IRQ_CTL) (`FAh`)
 #[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
 #[derive(PartialEq, Eq)]
 pub struct IrqCtl {
@@ -405,23 +538,35 @@ pub struct IrqCtl {
 
 writable_register!(IrqCtl, RegisterAddress::IRQ_CTL);
 
-value_register!(
-    /// [`AUTO_RESET`](RegisterAddress::AUTO_RESET) (FBh)
-    ///
-    /// Automatically reset if there is a touch but no valid gesture within this many
-    /// seconds. Unit: 1 s, `0` disables.
-    AutoReset, AUTO_RESET, RW, writable_register
-);
+/// [`AUTO_RESET`](RegisterAddress::AUTO_RESET) (`FBh`)
+///
+/// Automatically reset if there is a touch but no valid gesture within this many
+/// seconds. Unit: 1 s, `0` disables.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct AutoReset {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
 
-value_register!(
-    /// [`LONG_PRESS_TIME`](RegisterAddress::LONG_PRESS_TIME) (FCh)
-    ///
-    /// Automatically reset after a long press of this many seconds.
-    /// Unit: 1 s, `0` disables, default: 10.
-    LongPressTime, LONG_PRESS_TIME, RW, writable_register, 10
-);
+writable_register!(AutoReset, RegisterAddress::AUTO_RESET);
 
-/// [`IO_CTL`](RegisterAddress::IO_CTL) (FDh)
+/// [`LONG_PRESS_TIME`](RegisterAddress::LONG_PRESS_TIME) (`FCh`)
+///
+/// Automatically reset after a long press of this many seconds.
+/// Unit: 1 s, `0` disables, default: 10.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct LongPressTime {
+    /// The register value.
+    #[bits(8, access = RW, default = 10)]
+    pub value: u8,
+}
+
+writable_register!(LongPressTime, RegisterAddress::LONG_PRESS_TIME);
+
+/// [`IO_CTL`](RegisterAddress::IO_CTL) (`FDh`)
 #[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
 #[derive(PartialEq, Eq)]
 pub struct IoCtl {
@@ -444,18 +589,25 @@ pub struct IoCtl {
 
 writable_register!(IoCtl, RegisterAddress::IO_CTL);
 
-value_register!(
-    /// [`DIS_AUTO_SLEEP`](RegisterAddress::DIS_AUTO_SLEEP) (FEh)
-    ///
-    /// `0` (default) enables automatic entry into low-power mode; any non-zero value
-    /// disables it.
-    DisAutoSleep, DIS_AUTO_SLEEP, RW, writable_register
-);
+/// [`DIS_AUTO_SLEEP`](RegisterAddress::DIS_AUTO_SLEEP) (`FEh`)
+///
+/// `0` (default) enables automatic entry into low-power mode; any non-zero value
+/// disables it.
+#[bitfield(u8, order = Msb, defmt = cfg(feature = "defmt"))]
+#[derive(PartialEq, Eq)]
+pub struct DisAutoSleep {
+    /// The register value.
+    #[bits(8, access = RW, default = 0)]
+    pub value: u8,
+}
+
+writable_register!(DisAutoSleep, RegisterAddress::DIS_AUTO_SLEEP);
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::prelude::*;
+    use hardware_registers::Register as _;
 
     #[test]
     fn xpos_high_layout() {

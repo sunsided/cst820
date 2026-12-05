@@ -5,6 +5,13 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- [**breaking**] The re-exported `registers` module follows `cst820-registers`, which now
+  builds on `hardware-registers` 0.5 (see its changelog).
+- `Cst820::new`, `with_address`, `release`, `Touch::from_bytes` and `Touch::pressed` are
+  `#[must_use]`. The fallible methods document their errors.
+
 ## [0.2.3] - 2026-11-15
 
 [0.2.3]: https://github.com/sunsided/cst820/releases/tag/v0.2.3

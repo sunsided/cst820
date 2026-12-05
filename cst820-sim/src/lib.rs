@@ -17,7 +17,6 @@
 
 #![no_std]
 #![forbid(unsafe_code)]
-#![deny(missing_docs)]
 
 mod bus;
 
@@ -72,13 +71,19 @@ const WRITABLE: &[Reg] = &[
 /// A behavioral model of the CST820.
 #[derive(Debug, Clone)]
 pub struct Cst820Model {
+    /// The 7-bit I²C address.
     address: u8,
+    /// The register file, one byte for each possible register address.
     regs: [u8; 256],
+    /// The register that the next read or write transfers.
     pointer: u8,
     /// `true` until the first byte of a write transaction set the register pointer.
     expect_pointer: bool,
+    /// `true` while a finger is on the panel.
     touching: bool,
+    /// The current power mode.
     mode: PowerMode,
+    /// The time without touch since the last activity, in milliseconds.
     idle_ms: u32,
 }
 
@@ -90,11 +95,13 @@ impl Default for Cst820Model {
 
 impl Cst820Model {
     /// Creates a model listening on [`DEFAULT_DEVICE_ADDRESS`], freshly out of reset.
+    #[must_use]
     pub fn new() -> Self {
         Self::with_address(DEFAULT_DEVICE_ADDRESS)
     }
 
     /// Creates a model listening on the specified 7-bit address, freshly out of reset.
+    #[must_use]
     pub fn with_address(address: u8) -> Self {
         let mut model = Self {
             address,
@@ -138,29 +145,53 @@ impl Cst820Model {
     }
 
     /// The 7-bit I²C address of the model.
+    #[must_use]
     pub fn address(&self) -> u8 {
         self.address
     }
 
     /// The current power mode.
+    #[must_use]
     pub fn power_mode(&self) -> PowerMode {
         self.mode
     }
 
     /// Reads a register directly, bypassing the bus.
+    #[must_use]
     pub fn register(&self, reg: Reg) -> u8 {
-        self.regs[usize::from(reg.addr())]
+        self.read_at(reg.addr())
     }
 
     /// The configured interrupt pulse width in microseconds.
+    #[must_use]
     pub fn irq_pulse_width_us(&self) -> u32 {
         u32::from(self.register(Reg::IRQ_PULSE_WIDTH)) * 100
     }
 
+    /// Writes a register directly, bypassing the bus.
     fn set(&mut self, reg: Reg, value: u8) {
-        self.regs[usize::from(reg.addr())] = value;
+        self.write_at(reg.addr(), value);
     }
 
+    /// Returns the byte at a register address.
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "the register file has 256 bytes and the index comes from a u8"
+    )]
+    fn read_at(&self, address: u8) -> u8 {
+        self.regs[usize::from(address)]
+    }
+
+    /// Stores a byte at a register address.
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "the register file has 256 bytes and the index comes from a u8"
+    )]
+    fn write_at(&mut self, address: u8, value: u8) {
+        self.regs[usize::from(address)] = value;
+    }
+
+    /// Returns the decoded `IRQ_CTL` register.
     fn irq_ctl(&self) -> IrqCtl {
         IrqCtl::from(self.register(Reg::IRQ_CTL))
     }
@@ -205,7 +236,7 @@ impl Cst820Model {
 
     /// Reads the byte at the register pointer within a read transfer and advances the pointer.
     pub fn i2c_read(&mut self) -> u8 {
-        let value = self.regs[usize::from(self.pointer)];
+        let value = self.read_at(self.pointer);
         self.pointer = self.pointer.wrapping_add(1);
         value
     }
@@ -286,23 +317,24 @@ impl Cst820Model {
         }
     }
 
+    /// Returns the touch position that the registers hold.
     fn position(&self) -> (u16, u16) {
-        let x = u16::from(self.register(Reg::XPOS_H) & 0x0F) << 8
+        let x = u16::from(self.register(Reg::XPOS_H) & 0x0F) << 8_u32
             | u16::from(self.register(Reg::XPOS_L));
-        let y = u16::from(self.register(Reg::YPOS_H) & 0x0F) << 8
+        let y = u16::from(self.register(Reg::YPOS_H) & 0x0F) << 8_u32
             | u16::from(self.register(Reg::YPOS_L));
         (x, y)
     }
 
+    /// Stores the finger count, the event and the 12-bit position in the touch registers.
     fn set_point(&mut self, fingers: u8, event: TouchEvent, x: u16, y: u16) {
+        let [x_high, x_low] = x.to_be_bytes();
+        let [y_high, y_low] = y.to_be_bytes();
         self.set(Reg::FINGER_NUM, fingers);
-        self.set(
-            Reg::XPOS_H,
-            event.into_bits() << 6 | ((x >> 8) as u8 & 0x0F),
-        );
-        self.set(Reg::XPOS_L, x as u8);
-        self.set(Reg::YPOS_H, (y >> 8) as u8 & 0x0F);
-        self.set(Reg::YPOS_L, y as u8);
+        self.set(Reg::XPOS_H, event.into_bits() << 6 | (x_high & 0x0F));
+        self.set(Reg::XPOS_L, x_low);
+        self.set(Reg::YPOS_H, y_high & 0x0F);
+        self.set(Reg::YPOS_L, y_low);
     }
 }
 

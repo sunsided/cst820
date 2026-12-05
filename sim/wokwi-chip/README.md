@@ -1,6 +1,6 @@
 # CST820 Wokwi custom chip
 
-Wraps the [`cst820-sim`](../../cst820-sim) behavioral model into a
+Wraps the [`cst820-sim`](https://github.com/sunsided/cst820/tree/main/cst820-sim) behavioral model into a
 [Wokwi custom chip](https://docs.wokwi.com/chips-api/getting-started).
 
 **[Live demo on wokwi.com](https://wokwi.com/projects/480766558097043457)**

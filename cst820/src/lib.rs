@@ -21,7 +21,6 @@
 //! [`embedded-hal-async`]: https://crates.io/crates/embedded-hal-async
 //! [`cst820-registers`]: https://crates.io/crates/cst820-registers
 
-#![deny(missing_docs)]
 #![no_std]
 #![forbid(unsafe_code)]
 // Enables the `doc_cfg` feature when the `docsrs` configuration attribute is defined.
@@ -34,6 +33,8 @@ mod driver;
 #[cfg_attr(docsrs, doc(cfg(feature = "async")))]
 pub mod asynch;
 mod touch;
+#[cfg(kani)]
+mod verification;
 
 pub use cst820_registers as registers;
 pub use cst820_registers::{CST820_CHIP_ID, DEFAULT_DEVICE_ADDRESS, Gesture, TouchEvent};
@@ -56,3 +57,8 @@ driver!(
     async = [],
     await = [],
 );
+
+/// Doctests for the code examples in README.md (not part of the API).
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+mod readme_doctests {}

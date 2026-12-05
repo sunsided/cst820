@@ -27,11 +27,17 @@ pub enum Gesture {
 
 impl Gesture {
     /// Converts the value into its register representation.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        reason = "the enum is repr(u8) with explicit discriminants, so the cast is lossless"
+    )]
     pub const fn into_bits(self) -> u8 {
         self as u8
     }
 
     /// Converts a register value into a gesture.
+    #[must_use]
     pub const fn from_bits(value: u8) -> Self {
         match value {
             0x00 => Self::None,
@@ -50,7 +56,7 @@ impl Gesture {
 /// The touch event, as reported in the upper bits of [`XposH`](crate::XposH).
 ///
 /// These bits are not part of the CST816S register declaration; the encoding follows
-/// vendor drivers for the CST8xx family.
+/// vendor drivers for the `CST8xx` family.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[repr(u8)]
@@ -67,11 +73,17 @@ pub enum TouchEvent {
 
 impl TouchEvent {
     /// Converts the value into its register representation.
+    #[must_use]
+    #[expect(
+        clippy::as_conversions,
+        reason = "the enum is repr(u8) with explicit discriminants, so the cast is lossless"
+    )]
     pub const fn into_bits(self) -> u8 {
         self as u8
     }
 
     /// Converts the two lowest bits of a register value into a touch event.
+    #[must_use]
     pub const fn from_bits(value: u8) -> Self {
         match value & 0b11 {
             0b00 => Self::Down,
