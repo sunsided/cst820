@@ -54,7 +54,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "cst820"
-version = "0.2.4"
+version = "0.2.3"
 dependencies = [
  "cst820-registers",
  "cst820-sim",
@@ -67,7 +67,7 @@ dependencies = [
 
 [[package]]
 name = "cst820-registers"
-version = "0.2.4"
+version = "0.2.3"
 dependencies = [
  "bitfield-struct",
  "defmt",
@@ -76,7 +76,7 @@ dependencies = [
 
 [[package]]
 name = "cst820-sim"
-version = "0.2.4"
+version = "0.2.3"
 dependencies = [
  "cst820-registers",
  "embassy-futures",

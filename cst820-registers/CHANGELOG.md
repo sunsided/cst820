@@ -5,8 +5,6 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.2.4](https://github.com/sunsided/cst820/compare/cst820-registers-v0.2.3...cst820-registers-v0.2.4) - 2026-12-05
-
 ### Changed
 
 - [**breaking**] Updated `hardware-registers` to 0.5. Every register now implements
